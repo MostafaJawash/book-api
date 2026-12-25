@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Manager</title>
+<style>
+  :root { --bg:#f5f6fa; --card:#fff; --text:#1f2430; --muted:#6b7280; --primary:#2563eb; --danger:#dc2626; --border:#e5e7eb; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14161c; --card:#1e2129; --text:#e8eaf0; --muted:#9aa1b0; --border:#2e333d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Arial, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
+  h1 { margin: 0 0 4px; }
+  p.sub { margin: 0 0 20px; color: var(--muted); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:20px; }
+  form { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  label { display:flex; flex-direction:column; font-size:13px; color:var(--muted); gap:4px; }
+  input { padding:9px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--text); font-size:15px; }
+  button { padding:9px 16px; border:0; border-radius:8px; cursor:pointer; font-size:15px; color:#fff; background:var(--primary); }
+  button.del { background:var(--danger); padding:6px 12px; font-size:13px; }
+  form button { grid-column: 1 / -1; }
+  #msg { min-height:22px; margin-bottom:12px; font-size:14px; }
+  .ok { color:#16a34a; } .err { color:var(--danger); }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); font-size:14px; }
+  th { color:var(--muted); font-weight:600; }
+  .empty { color:var(--muted); padding:12px 0; }
+  @media (max-width:560px){ form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Book Manager</h1>
+  <p class="sub">واجهة بسيطة لتجربة الـ API: GET / POST / DELETE على <code>/api/books</code></p>
+
+  <div class="card">
+    <form id="bookForm">
+      <label>Title <input id="title" placeholder="Clean Code"></label>
+      <label>Author <input id="author" placeholder="Robert Martin"></label>
+      <label>ISBN <input id="isbn" placeholder="9780132350884"></label>
+      <label>Published Year <input id="year" type="number" placeholder="2008"></label>
+      <button type="submit">Add Book</button>
+    </form>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>ISBN</th><th>Year</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div id="empty" class="empty" style="display:none">No books yet.</div>
+  </div>
+</main>
+
+<script>
+const API = '/api/books';
+const msg = document.getElementById('msg');
+
+function show(text, ok) {
+  msg.textContent = text;
+  msg.className = ok ? 'ok' : 'err';
+}
+
+async function load() {
+  const res = await fetch(API);
+  const books = await res.json();
+  const rows = document.getElementById('rows');
+  rows.innerHTML = '';
+  document.getElementById('empty').style.display = books.length ? 'none' : 'block';
+  for (const b of books) {
+    const tr = document.createElement('tr');
+    [b.id, b.title, b.author, b.isbn ?? '', b.publishedYear ?? ''].forEach(v => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.appendChild(td);
+    });
+    const td = document.createElement('td');
+    const btn = document.createElement('button');
+    btn.className = 'del';
+    btn.textContent = 'Delete';
+    btn.onclick = () => remove(b.id);
+    td.appendChild(btn);
+    tr.appendChild(td);
+    rows.appendChild(tr);
+  }
+}
+
+async function remove(id) {
+  const res = await fetch(API + '/' + id, { method: 'DELETE' });
+  if (res.status === 204) {
+    show('Deleted book ' + id + ' (204)', true);
+  } else {
+    const data = await res.json().catch(() => ({}));
+    show(res.status + ': ' + (data.error || 'Error'), false);
+  }
+  load();
+}
+
+document.getElementById('bookForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const year = document.getElementById('year').value;
+  const body = {
+    title: document.getElementById('title').value,
+    author: document.getElementById('author').value,
+    isbn: document.getElementById('isbn').value,
+    publishedYear: year ? parseInt(year, 10) : null
+  };
+  const res = await fetch(API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 201) {
+    show('Book added (201), id = ' + data.id, true);
+    e.target.reset();
+  } else {
+    show(res.status + ': ' + (data.error || 'Error'), false);
+  }
+  load();
+});
+
+load();
+</script>
+</body>
+</html>

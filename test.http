@@ -1,0 +1,25 @@
+### عرض كل الكتب
+GET http://localhost:8080/api/books
+
+### إضافة كتاب
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{
+  "title": "Clean Code",
+  "author": "Robert Martin",
+  "isbn": "9780132350884",
+  "publishedYear": 2008
+}
+
+### عنوان فارغ (400)
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{ "title": "", "author": "Someone" }
+
+### حذف كتاب
+DELETE http://localhost:8080/api/books/1
+
+### حذف كتاب غير موجود (404)
+DELETE http://localhost:8080/api/books/999
